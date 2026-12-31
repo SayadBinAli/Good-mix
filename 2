@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#12774a"></head><body>
+<title>Good Habits</title>
+<meta name="claude:search" content="A habit tracker. Add good habits, tick them off each day, see streaks and the last seven days. Simple green mobile app.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* single column: today's score, habit list with 7-day dots, add form */
+:root{--bg:#f3f7f4;--card:#fff;--fg:#14231b;--mut:#5c6f64;--acc:#12774a;--on:#fff;--line:#d5e2da}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1713;--card:#18231d;--fg:#e8f2ec;--mut:#9bb0a4;--acc:#4fd394;--on:#0b1f14;--line:#2b3b32;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1713;--card:#18231d;--fg:#e8f2ec;--mut:#9bb0a4;--acc:#4fd394;--on:#0b1f14;--line:#2b3b32;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:28px;margin:0}p{margin:4px 0;color:var(--mut)}
+progress{width:100%;height:10px;accent-color:var(--acc);margin:10px 0 16px}
+ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;gap:12px;align-items:center}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:8px 14px}
+.tick{width:44px;height:44px;padding:0;flex:none;border:2px solid var(--acc);border-radius:50%;font-size:22px}
+.tick[aria-pressed="true"]{background:var(--acc);color:var(--on)}
+.info{flex:1;min-width:0;overflow-wrap:anywhere}
+.info small{color:var(--mut);display:block}
+.dots{display:flex;gap:5px;margin-top:6px}.dots i{width:12px;height:12px;border-radius:3px;background:var(--line)}.dots i.y{background:var(--acc)}
+.del{border:0;background:none;color:var(--mut);padding:8px}
+form{display:flex;gap:8px;margin-top:16px}input{flex:1;min-width:0;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+form button{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:16px}
+.box h2{font-size:17px;margin:0 0 4px}
+textarea{box-sizing:border-box;width:100%;font:inherit;padding:10px;margin:8px 0;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+#past p{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<main>
+<h1>Good Habits</h1>
+<p id="score">Loading your habits…</p>
+<progress id="bar" max="1" value="0" aria-label="Today's progress"></progress>
+<ul id="list"></ul>
+<form id="f"><input id="name" maxlength="60" placeholder="New habit, e.g. Read 10 minutes" aria-label="New habit" disabled><button id="add" disabled>Add</button></form>
+<p id="note" role="status"></p>
+<button id="anger" hidden>+ Add "Control anger"</button>
+<section class="box"><h2>Health today</h2>
+<p><label>How do you feel? <select id="feel" disabled><option value="">Choose</option><option>Good</option><option>Okay</option><option>Unwell</option></select></label></p>
+<p><label>Hours slept <input id="sleep" type="number" min="0" max="24" step="0.5" style="width:80px;flex:none" disabled></label></p>
+<p id="advice"></p>
+<h2>Caffeine</h2>
+<p><label>Limit for <select id="age" disabled><option value="100">Under 18 (100 mg)</option><option value="400">Healthy adult (400 mg)</option></select></label></p>
+<p id="caf" role="status"></p>
+<p><button data-mg="40" disabled>+ Tea 40</button> <button data-mg="90" disabled>+ Coffee 90</button> <button data-mg="35" disabled>+ Cola 35</button> <button data-mg="80" disabled>+ Energy drink 80</button> <button data-mg="0" disabled>Reset</button></p>
+<p><small>Amounts in mg are rough estimates; check the label. If you are pregnant, have a health condition or take medicine, ask a doctor for your limit.</small></p></section>
+<section class="box"><h2>My study routine</h2>
+<textarea id="routine" rows="5" maxlength="1000" aria-label="My study routine" placeholder="Example:&#10;6:00 pm Physics&#10;7:00 pm Chemistry&#10;9:00 pm English" disabled></textarea><small>Saves when you tap outside the box.</small></section>
+<section class="box"><h2>Bloom's levels</h2><p>Write a topic and pick the level you can really do.</p><div id="topics"></div></section>
+<section class="box"><h2>EQ and thinking practice</h2><p>One small task for each, new every day.</p><div id="train"></div></section>
+<section class="box"><h2>My info</h2><p>Save anything you collect: formulas, links, tips.</p>
+<input id="ititle" maxlength="80" placeholder="Title" aria-label="Info title" style="box-sizing:border-box;width:100%" disabled>
+<textarea id="itext" rows="4" maxlength="3000" placeholder="Write or paste here" aria-label="Info text" disabled></textarea>
+<button id="isave" disabled>Save info</button>
+<input id="isearch" placeholder="Search my info" aria-label="Search my info" style="box-sizing:border-box;width:100%;margin-top:12px">
+<div id="infos"></div></section>
+<section class="box"><h2>Color</h2><div id="colors" style="display:flex;gap:10px"></div></section>
+<section class="box"><h2>Backup</h2><p>Copy your backup and keep it somewhere safe. To restore, paste it here.</p>
+<textarea id="backup" rows="4" aria-label="Backup text"></textarea>
+<button id="make" disabled>Copy backup</button> <button id="restore" disabled>Restore</button><p id="bmsg" role="status"></p></section>
+<section class="box"><h2>Focus timer</h2><p id="clock" style="font-size:32px;font-variant-numeric:tabular-nums">25:00</p>
+<button id="go">Start 25 minutes</button></section>
+<section class="box"><h2>Today's top 3 tasks</h2><div id="tasks"></div></section>
+<section class="box"><h2>Today's support</h2><p id="tip"></p></section>
+<section class="box"><h2>Feeling angry now?</h2>
+<p>1. Stop. Don't reply yet.<br>2. Breathe in for 4, out for 6. Do it 5 times.<br>3. Walk away or drink some water.<br>4. Talk when you are calm.</p></section>
+<section class="box"><h2>Today's success note</h2>
+<textarea id="win" rows="3" maxlength="500" placeholder="What went well today? e.g. I stayed calm when..." aria-label="Today's success note" disabled></textarea>
+<button id="keep" disabled>Save note</button> <span id="saved" role="status"></span>
+<p id="reply" aria-live="polite" style="white-space:pre-wrap;color:var(--fg)"></p><div id="past"></div></section>
+</main>
+<script>
+(async()=>{
+const $=id=>document.getElementById(id);
+const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const ago=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);return key(d)};
+let well={day:"",feel:"",sleep:"",mg:0,limit:100};
+const today=()=>well.day===ago(0)?well:{day:ago(0),feel:"",sleep:"",mg:0,limit:well.limit};
+function saveWell(change){well={...today(),...change};renderWell();col?write(()=>col.doc("wellness").set(well)):local()}
+function renderWell(){const w=today();
+ $("feel").value=w.feel;if(document.activeElement!==$("sleep"))$("sleep").value=w.sleep;$("age").value=w.limit;
+ $("caf").textContent=w.mg+" of "+w.limit+" mg today. "+(w.mg>w.limit?"Over your limit. No more caffeine today.":w.mg===w.limit?"You've reached your limit.":"");
+ $("advice").textContent=w.feel==="Unwell"?"Rest, and tell a family member. See a doctor if it is strong or keeps going.":w.sleep!==""&&+w.sleep<7?"You slept little. Try to sleep earlier tonight.":"";
+ ["feel","sleep","age"].forEach(i=>$(i).disabled=!ready);document.querySelectorAll("[data-mg]").forEach(b=>b.disabled=!ready)}
+$("feel").onchange=()=>saveWell({feel:$("feel").value});
+$("sleep").onchange=()=>saveWell({sleep:$("sleep").value});
+$("age").onchange=()=>saveWell({limit:+$("age").value});
+document.querySelectorAll("[data-mg]").forEach(b=>b.onclick=()=>saveWell({mg:+b.dataset.mg?today().mg+ +b.dataset.mg:0}));
+let study={routine:"",topics:[],day:"",done:[]};
+const levels=[["Remember","Can you say the definition without looking?"],["Understand","Can you explain it in your own words?"],["Apply","Can you solve a new question with it?"],["Analyze","Can you break it into parts and compare them?"],["Evaluate","Can you judge which answer or method is better, and why?"],["Create","Can you make your own question or example?"]];
+const skills=[["EQ: Self-awareness",["Name what you feel right now.","What made you happy or upset today?"]],["EQ: Self-control",["Wait 10 seconds before one reply today.","Notice one trigger and plan your response."]],["EQ: Motivation",["Write why one goal matters to you.","Finish one small task you have delayed."]],["EQ: Empathy",["Listen to someone without interrupting.","Guess how a friend feels, then ask."]],["EQ: Social skills",["Thank someone for something specific.","Ask for help politely with one problem."]],["Logic",["Find the next number: 2, 6, 12, 20, ?","A is taller than B, C is shorter than B. Who is tallest?"]],["Words",["Learn 3 new English words and use them.","Explain a physics idea in 2 sentences."]],["Space",["Draw your room as seen from above.","Imagine folding a paper cube. Draw its net."]],["Memory",["Read 7 numbers once, then write them from memory.","Recall 5 things you studied yesterday."]]];
+const saveStudy=()=>col?write(()=>col.doc("study").set(study)):local();
+$("routine").onchange=()=>{study.routine=$("routine").value;saveStudy()};
+for(let i=0;i<5;i++){const row=document.createElement("div");row.style.cssText="margin-top:10px";
+ const t=document.createElement("input");t.id="topic"+i;t.maxLength=60;t.placeholder="Topic "+(i+1);t.setAttribute("aria-label","Topic "+(i+1));t.style.cssText="box-sizing:border-box;width:100%";
+ const l=document.createElement("select");l.id="level"+i;l.setAttribute("aria-label","Level of topic "+(i+1));l.add(new Option("Not yet",""));levels.forEach((x,n)=>l.add(new Option(n+1+". "+x[0],n)));
+ const q=document.createElement("small");q.id="next"+i;q.style.cssText="display:block;color:var(--mut)";
+ t.disabled=l.disabled=true;t.onchange=l.onchange=()=>{study.topics=[0,1,2,3,4].map(n=>({t:$("topic"+n).value,l:$("level"+n).value}));renderStudy();saveStudy()};row.append(t,l,q);$("topics").append(row)}
+function renderStudy(){const set=(id,v)=>{const e=$(id);if(document.activeElement!==e)e.value=v;e.disabled=!ready};
+ set("routine",study.routine);
+ for(let i=0;i<5;i++){const x=study.topics[i]||{t:"",l:""};set("topic"+i,x.t);set("level"+i,x.l);const n=x.l===""?0:+x.l+1;$("next"+i).textContent=!x.t?"":n<6?"Next: "+levels[n][0]+". "+levels[n][1]:"Top level. Review it next week."}
+ const day=Math.floor((Date.now()+216e5)/864e5),done=study.day===ago(0)?study.done:[];
+ skills.forEach(([name,list],i)=>{const c=$("sk"+i);c.checked=done.includes(i);c.disabled=!ready;$("task"+i).textContent=list[day%list.length]})}
+skills.forEach(([name],i)=>{const lab=document.createElement("label");lab.style.cssText="display:block;margin-top:8px";const c=document.createElement("input");c.type="checkbox";c.id="sk"+i;c.disabled=true;c.style.cssText="flex:none;margin-right:8px";
+ c.onchange=()=>{const done=study.day===ago(0)?study.done:[];study.done=c.checked?[...done,i]:done.filter(n=>n!==i);study.day=ago(0);saveStudy()};
+ const h=document.createElement("b");h.textContent=name+": ";const q=document.createElement("span");q.id="task"+i;lab.append(c,h,q);$("train").append(lab)});
+let infos={},editing=null,armedInfo=null;
+function renderInfo(){["ititle","itext","isave"].forEach(i=>$(i).disabled=!ready);
+ const box=$("infos"),find=$("isearch").value.toLowerCase();box.textContent="";
+ Object.entries(infos).filter(([k,v])=>(v.title+" "+v.text).toLowerCase().includes(find)).sort().reverse().forEach(([k,v])=>{
+  const d=document.createElement("details");d.style.marginTop="8px";const h=document.createElement("summary");h.textContent=v.title;
+  const t=document.createElement("p");t.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere";t.textContent=v.text;
+  const ed=document.createElement("button");ed.textContent="Edit";ed.onclick=()=>{editing=k;$("ititle").value=v.title;$("itext").value=v.text;$("ititle").focus()};
+  const x=document.createElement("button");x.textContent=armedInfo===k?"Tap again to delete":"Delete";x.style.marginLeft="8px";
+  x.onclick=()=>{if(armedInfo!==k){armedInfo=k;x.textContent="Tap again to delete";return}delete infos[k];if(editing===k)editing=null;renderInfo();col?write(()=>col.doc(k).delete()):local()};
+  d.append(h,t,ed,x);box.append(d)});}
+$("isearch").oninput=renderInfo;
+$("isave").onclick=()=>{const text=$("itext").value.trim(),title=$("ititle").value.trim()||text.slice(0,30);if(!title)return;
+ const k=editing||"info-"+Date.now();infos[k]={title,text};editing=null;$("ititle").value=$("itext").value="";renderInfo();col?write(()=>col.doc(k).set({title,text})):local()};
+const paint=c=>{const st=document.documentElement.style;st.setProperty("--acc",c);st.setProperty("--on","#fff")};
+[["Green","#12774a"],["Blue","#2563c9"],["Purple","#7c3aed"],["Pink","#b8336a"],["Orange","#b45309"]].forEach(([n,c])=>{const b=document.createElement("button");b.setAttribute("aria-label",n);b.title=n;b.style.cssText="width:40px;height:40px;border-radius:50%;background:"+c;b.onclick=()=>{paint(c);try{localStorage.setItem("color",c)}catch(e){}};$("colors").append(b)});
+try{const c=localStorage.getItem("color");if(c)paint(c)}catch(e){}
+$("make").onclick=async()=>{const box=$("backup");box.value=JSON.stringify({habits,notes,tasks,well,study,infos});
+ try{await navigator.clipboard.writeText(box.value);$("bmsg").textContent="Copied. Paste it into a safe place."}catch(e){box.select();$("bmsg").textContent="Select all the text above and copy it."}};
+$("restore").onclick=()=>{let d;try{d=JSON.parse($("backup").value);if(!Array.isArray(d.habits))throw 0}catch(e){$("bmsg").textContent="That isn't a complete backup. Paste all of it.";return}
+ const hs=d.habits.filter(h=>/^h\d+$/.test(h.id)).map(h=>({id:h.id,name:String(h.name),created:+h.created,done:{...h.done}}));
+ habits=[...habits.filter(x=>!hs.some(h=>h.id===x.id)),...hs];
+ for(const[k,v]of Object.entries(d.notes||{}))if(/^\d{4}-\d\d-\d\d$/.test(k))notes[k]=String(v);
+ for(const[k,v]of Object.entries(d.infos||{}))if(/^info-\d+$/.test(k))infos[k]={title:String(v.title),text:String(v.text)};
+ if(d.tasks&&Array.isArray(d.tasks.list))tasks=d.tasks;if(d.well&&d.well.limit)well=d.well;
+ if(d.study&&Array.isArray(d.study.topics))study={routine:String(d.study.routine),topics:d.study.topics,day:String(d.study.day),done:Array.isArray(d.study.done)?d.study.done:[]};
+ if(col){hs.forEach(h=>write(()=>col.doc(h.id).set({name:h.name,created:h.created,done:h.done})));
+  for(const[k,v]of Object.entries(notes))write(()=>col.doc("note-"+k).set({day:k,note:v}));
+  for(const[k,v]of Object.entries(infos))write(()=>col.doc(k).set(v));
+  write(()=>col.doc("tasks").set(tasks));write(()=>col.doc("wellness").set(well));write(()=>col.doc("study").set(study))}else local();
+ render();$("bmsg").textContent="Restored."};
+let notes={},tasks={day:"",list:[]};
+for(let i=0;i<3;i++){const row=document.createElement("div");row.style.cssText="display:flex;gap:8px;align-items:center;margin-top:8px";
+ const c=document.createElement("input");c.type="checkbox";c.id="c"+i;c.style.cssText="flex:none;width:22px;height:22px";c.setAttribute("aria-label","Task "+(i+1)+" done");
+ const t=document.createElement("input");t.id="t"+i;t.maxLength=80;t.placeholder="Task "+(i+1);t.setAttribute("aria-label","Task "+(i+1));
+ c.disabled=t.disabled=true;c.onchange=t.onchange=saveTasks;row.append(c,t);$("tasks").append(row)}
+function saveTasks(){tasks={day:ago(0),list:[0,1,2].map(i=>({t:$("t"+i).value,c:$("c"+i).checked}))};col?write(()=>col.doc("tasks").set(tasks)):local()}
+function renderTasks(){for(let i=0;i<3;i++){const x=(tasks.day===ago(0)&&tasks.list[i])||{},t=$("t"+i);if(document.activeElement!==t)t.value=x.t||"";$("c"+i).checked=!!x.c;t.disabled=$("c"+i).disabled=!ready}}
+let end=0,tick=null;
+function clock(sec){$("clock").textContent=String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0")}
+function stop(){clearInterval(tick);tick=null;$("go").textContent="Start 25 minutes"}
+$("go").onclick=()=>{if(tick){stop();clock(1500);return}end=Date.now()+1500000;$("go").textContent="Stop";
+ tick=setInterval(()=>{const left=Math.max(0,Math.round((end-Date.now())/1000));clock(left);if(!left){stop();$("clock").textContent="Done! Take a 5 minute break."}},500)};
+const tips=["One calm moment is a win. Notice it.","A bad day doesn't erase your progress. Start again.","Feeling angry is normal. You choose what to do next.","Small steps every day beat one big effort.","Pause before you speak. You can always say it later.","Be kind to yourself while you are learning.","If anger often feels too big, talk to someone you trust."];
+$("tip").textContent=tips[Math.floor(Date.now()/864e5)%tips.length];
+function renderNotes(){
+ const w=$("win");if(document.activeElement!==w&&!w.dataset.dirty)w.value=notes[ago(0)]||"";
+ const past=$("past");past.textContent="";
+ Object.keys(notes).filter(k=>k!==ago(0)&&notes[k]).sort().reverse().slice(0,7).forEach(k=>{const p=document.createElement("p");p.textContent=k+": "+notes[k];past.append(p)});
+}
+let habits=[],col=null,ready=false,armed=null;
+function streak(h){let n=h.done[ago(0)]?0:1,s=0;while(h.done[ago(n)]){s++;n++}return s}
+function render(){
+ const ul=$("list");ul.textContent="";
+ let done=0;
+ $("anger").hidden=!ready||habits.some(h=>/anger/i.test(h.name));renderNotes();renderTasks();renderWell();renderStudy();renderInfo();
+ habits.sort((a,b)=>a.created-b.created).forEach(h=>{
+  const on=!!h.done[ago(0)];if(on)done++;
+  const li=document.createElement("li");
+  const t=document.createElement("button");t.className="tick";t.textContent=on?"✓":"";t.setAttribute("aria-pressed",on);t.setAttribute("aria-label","Done today: "+h.name);
+  t.onclick=()=>{const d={...h.done};on?delete d[ago(0)]:d[ago(0)]=true;h.done=d;save(h)};
+  const info=document.createElement("div");info.className="info";
+  const b=document.createElement("b");b.textContent=h.name;
+  const s=document.createElement("small");s.textContent="Streak: "+streak(h)+" day(s) · "+Math.min(60,Object.keys(h.done).length)+"/60 days done";
+  const dots=document.createElement("div");dots.className="dots";
+  for(let i=6;i>=0;i--){const x=document.createElement("i");if(h.done[ago(i)])x.className="y";dots.append(x)}
+  info.append(b,s,dots);
+  const del=document.createElement("button");del.className="del";del.textContent=armed===h.id?"Delete?":"✕";del.setAttribute("aria-label","Delete "+h.name);
+  del.onclick=()=>{if(armed!==h.id){armed=h.id;render();return}habits=habits.filter(x=>x!==h);remove(h)};
+  li.append(t,info,del);ul.append(li);
+ });
+ $("score").textContent=habits.length?done+" of "+habits.length+" done today":"Add your first habit below.";
+ $("bar").value=habits.length?done/habits.length:0;
+}
+const local=()=>{try{localStorage.setItem("habits",JSON.stringify(habits));localStorage.setItem("notes",JSON.stringify(notes));localStorage.setItem("tasks",JSON.stringify(tasks));localStorage.setItem("wellness",JSON.stringify(well));localStorage.setItem("study",JSON.stringify(study));localStorage.setItem("infos",JSON.stringify(infos))}catch(e){$("note").textContent="This browser can't save. Your habits will be lost on closing."}};
+const fail=()=>$("note").textContent="Couldn't save. Check your internet and try again.";
+let queue=Promise.resolve();
+const write=fn=>{queue=queue.then(fn).then(()=>$("note").textContent="",fail)};
+function save(h){render();col?write(()=>col.doc(h.id).set({name:h.name,created:h.created,done:h.done})):local()}
+function remove(h){render();col?write(()=>col.doc(h.id).delete()):local()}
+function enable(){ready=true;["name","add","win","keep","make","restore"].forEach(i=>$(i).disabled=false)}
+function addHabit(n){const h={id:"h"+Date.now(),name:n,created:Date.now(),done:{}};habits.push(h);save(h)}
+$("anger").onclick=()=>addHabit("Control anger");
+let ai=null,busy=false;
+window.claude?.use?.("sample").then(x=>ai=x,()=>{});
+async function answer(t){
+ const out=$("reply");
+ if(!ai){out.textContent="Replies aren't available here. Open this app in Claude while signed in.";return}
+ if(busy)return;busy=true;out.textContent="Writing a reply…";
+ const habitsText=habits.map(h=>h.name+" (streak "+streak(h)+")").join(", ");
+ try{await ai("You are a kind, honest habit coach inside a student's app. Reply to their daily success note in simple words, in the same language as the note. Under 80 words: one specific encouragement, then 2 short practical tips. No exaggerated praise. If the note shows someone being hurt, thoughts of self-harm, or wanting to die, drop the coaching: respond with care, urge them to tell a trusted adult now, and give Bangladesh emergency number 999.\nHabits: "+habitsText+"\nNote: "+t,{cache:false,onText:({text})=>out.textContent=text})}
+ catch(e){out.textContent="Couldn't get a reply. Your note is still here. Try Save again later."}
+ busy=false;
+}
+$("win").oninput=()=>{$("win").dataset.dirty="1";$("saved").textContent=""};
+$("keep").onclick=()=>{const d=ago(0),t=$("win").value.trim();notes[d]=t;delete $("win").dataset.dirty;renderNotes();
+ if(col){write(()=>col.doc("note-"+d).set({day:d,note:t}).then(()=>{$("saved").textContent="Saved ✓"}))}else{$("saved").textContent="Saved ✓";local()}};
+$("f").onsubmit=e=>{e.preventDefault();const n=$("name").value.trim();if(!n||!ready)return;$("name").value="";addHabit(n)};
+function useLocal(){try{habits=JSON.parse(localStorage.getItem("habits"))||[];notes=JSON.parse(localStorage.getItem("notes"))||{};tasks=JSON.parse(localStorage.getItem("tasks"))||tasks;well=JSON.parse(localStorage.getItem("wellness"))||well;study=JSON.parse(localStorage.getItem("study"))||study;infos=JSON.parse(localStorage.getItem("infos"))||{}}catch(e){}enable();render()}
+let db=null,id=null;
+try{const c=window.claude;if(c?.use){const u=await c.use("user");db=await c.use("db");id=u&&await u.id()}}catch(e){}
+if(!db||!id){useLocal();return}
+col=db.collection("data/users/"+id);
+const timer=setTimeout(()=>$("note").textContent="Still loading. Check your internet.",10000);
+col.onSnapshot(q=>{clearTimeout(timer);notes={};q.docs.filter(d=>d.id.startsWith("note-")).forEach(d=>{const v=d.data();notes[v.day]=String(v.note)});const wd=q.docs.find(d=>d.id==="wellness");if(wd)well={...wd.data()};infos={};q.docs.filter(d=>d.id.startsWith("info-")).forEach(d=>{const v=d.data();infos[d.id]={title:String(v.title),text:String(v.text)}});const sd=q.docs.find(d=>d.id==="study");if(sd){const v=sd.data();study={routine:v.routine,topics:[...v.topics],day:v.day,done:[...v.done]}}const td=q.docs.find(d=>d.id==="tasks");if(td){const v=td.data();tasks={day:v.day,list:[...v.list]}}habits=q.docs.filter(d=>d.id.startsWith("h")).map(d=>{const v=d.data();return{id:d.id,name:String(v.name),created:v.created,done:{...v.done}}});enable();render()},()=>{clearTimeout(timer);fail()});
+})();
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body></html>
